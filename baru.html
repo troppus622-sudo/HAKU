@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>HAKU ALAM INDONESIA - Fixed System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body { font-family: 'Arial', sans-serif; background: #f0f2f5; padding: 20px; color: #333; }
+        .form-container, .report-container { max-width: 700px; margin: 0 auto 30px; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { margin-top: 0; color: #1a5d1a; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .section-title { font-weight: bold; color: #2c3e50; margin: 15px 0 10px 0; display: block; border-left: 4px solid #1a5d1a; padding-left: 10px; }
+        
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .input-group { margin-bottom: 12px; }
+        .input-group.full { grid-column: span 2; }
+        .input-group label { display: block; font-weight: bold; font-size: 11px; margin-bottom: 4px; color: #7f8c8d; }
+        .input-group input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        
+        .btn-update { background: #2c3e50; color: white; border: none; padding: 12px; width: 100%; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+        .btn-pdf { background: #1a5d1a; color: white; border: none; padding: 12px; width: 100%; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+
+        #invoice-wrapper { background: #666; padding: 20px; display: flex; justify-content: center; }
+        
+        #invoice-area { 
+            width: 100mm; 
+            min-height: 150mm; 
+            background: white; 
+            padding: 8mm; 
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .header { text-align: center; border-bottom: 1px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
+        .header img { height: 60px; width: auto; margin-bottom: 5px; }
+        .header h2 { margin: 0; font-size: 14pt; color: #1a5d1a; border: none; }
+        .header p { margin: 2px 0 0; font-size: 8pt; line-height: 1.2; }
+        
+        .info-row { display: flex; justify-content: space-between; font-size: 9pt; margin: 10px 0; }
+        .address-box { max-width: 65%; line-height: 1.3; }
+        
+        table.invoice-table { width: 100%; border-collapse: collapse; font-size: 9pt; margin-top: 10px; }
+        table.invoice-table th { border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; padding: 5px 0; text-align: left; }
+        table.invoice-table td { padding: 6px 0; border-bottom: 1px solid #eee; }
+        
+        .summary { text-align: right; font-size: 9pt; margin-top: 15px; }
+        .total-row { font-size: 12pt; font-weight: bold; margin-top: 5px; color: #000; }
+        
+        .footer { 
+            text-align: center; font-size: 8pt; 
+            margin-top: 30px;
+            border-top: 1px solid #ccc; padding-top: 8px; 
+        }
+
+        .report-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+        .report-table th { background: #f8f9fa; padding: 10px; border-bottom: 2px solid #dee2e6; }
+        .report-table td { padding: 10px; border-bottom: 1px solid #eee; text-align: center; }
+        .btn-re-download { background: #3498db; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; }
+        .btn-clear { background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; float: right; }
+    </style>
+</head>
+<body>
+
+<div class="form-container">
+    <h2>Input Transaksi - HAKU ALAM INDONESIA</h2>
+    <span class="section-title">Informasi Penerima</span>
+    <div class="input-grid">
+        <div class="input-group"><label>Nama Lengkap</label><input type="text" id="f_nama" placeholder="Rahman Ramadhan"></div>
+        <div class="input-group"><label>No. HP</label><input type="text" id="f_hp" placeholder="0822****"></div>
+        <div class="input-group full"><label>Alamat Jalan & RT/RW</label><input type="text" id="f_jalan" placeholder="Jl Raya Cibatu Garut"></div>
+        <div class="input-group"><label>Kecamatan</label><input type="text" id="f_kec" placeholder="Cibatu"></div>
+        <div class="input-group"><label>Kota/Kabupaten</label><input type="text" id="f_kota" placeholder="Garut"></div>
+    </div>
+    
+    <span class="section-title">Detail Pesanan</span>
+    <div class="input-grid">
+        <div class="input-group"><label>Nama Barang</label><input type="text" id="f_item_name" placeholder="Nama Produk"></div>
+        <div class="input-group"><label>No. Invoice</label><input type="text" id="f_inv" value="#INV-001"></div>
+    </div>
+    <div class="input-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+        <div class="input-group"><label>QTY</label><input type="number" id="f_item_qty" value="1"></div>
+        <div class="input-group"><label>Harga Satuan</label><input type="number" id="f_item_price" value="0"></div>
+        <div class="input-group"><label>Ongkir</label><input type="number" id="f_ongkir" value="0"></div>
+    </div>
+    
+    <button class="btn-update" onclick="generatePreview()">1. Perbarui Pratinjau</button>
+    <button class="btn-pdf" onclick="saveAndDownload()">2. Simpan & Download PDF</button>
+</div>
+
+<div id="invoice-wrapper">
+    <div id="invoice-area">
+        <div class="header">
+            <img src="hakuu.jpg" alt="Logo">
+            <h2>HAKU ALAM INDONESIA</h2>
+            <p>Ruko Diamond Dreamland Blok B9, Jalan Suherman No. 44<br>Garut, Jawa Barat</p>
+        </div>
+
+        <div class="info-row">
+            <div class="address-box">
+                <strong style="font-size: 8pt;">TUJUAN:</strong><br>
+                <span id="out_penerima" style="font-weight:bold; font-size: 11pt;">-</span><br>
+                <span id="out_hp" style="font-weight:bold;">-</span><br>
+                <span id="out_alamat">-</span>
+            </div>
+            <div style="text-align: right;">
+                <span id="out_inv_no" style="font-weight:bold;">#INV-000</span><br>
+                <span id="out_tgl">13/01/2026</span>
+            </div>
+        </div>
+
+        <table class="invoice-table">
+            <thead>
+                <tr>
+                    <th width="55%">Item</th>
+                    <th width="10%">Qty</th>
+                    <th width="35%" style="text-align: right;">Total</th>
+                </tr>
+            </thead>
+            <tbody id="item-list"></tbody>
+        </table>
+
+        <div class="summary">
+            Subtotal: <span id="out_subtotal">Rp 0</span><br>
+            Ongkir: <span id="out_ongkir">Rp 0</span><br>
+            <div class="total-row">TOTAL: <span id="out_total">Rp 0</span></div>
+        </div>
+
+        <div class="footer">
+            <strong>Terima Kasih Telah Berbelanja!</strong><br>
+            HAKU ALAM INDONESIA - Garut
+        </div>
+    </div>
+</div>
+
+<div class="report-container">
+    <button class="btn-clear" onclick="clearData()">Hapus Semua</button>
+    <h2>Laporan Penjualan</h2>
+    <table class="report-table">
+        <thead>
+            <tr>
+                <th>Tgl</th>
+                <th>Inv</th>
+                <th>Penerima</th>
+                <th>Total</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody id="report-body"></tbody>
+    </table>
+</div>
+
+<script>
+    function generatePreview(dataObj = null) {
+        const d = dataObj || {
+            tgl: new Date().toLocaleDateString('id-ID'),
+            inv: document.getElementById('f_inv').value,
+            nama: document.getElementById('f_nama').value,
+            hp: document.getElementById('f_hp').value,
+            jalan: document.getElementById('f_jalan').value,
+            kec: document.getElementById('f_kec').value,
+            kota: document.getElementById('f_kota').value,
+            item: document.getElementById('f_item_name').value,
+            qty: parseInt(document.getElementById('f_item_qty').value) || 0,
+            harga: parseInt(document.getElementById('f_item_price').value) || 0,
+            ongkir: parseInt(document.getElementById('f_ongkir').value) || 0
+        };
+
+        const subtotal = d.qty * d.harga;
+        const total = subtotal + d.ongkir;
+
+        document.getElementById('out_tgl').innerText = d.tgl;
+        document.getElementById('out_inv_no').innerText = d.inv;
+        document.getElementById('out_penerima').innerText = d.nama || "-";
+        document.getElementById('out_hp').innerText = d.hp || "-";
+        document.getElementById('out_alamat').innerHTML = `${d.jalan}<br>${d.kec}, ${d.kota}`;
+        
+        document.getElementById('item-list').innerHTML = `<tr>
+            <td>${d.item || "Produk"}</td>
+            <td>${d.qty}</td>
+            <td style="text-align:right;">Rp ${subtotal.toLocaleString('id-ID')}</td>
+        </tr>`;
+
+        document.getElementById('out_subtotal').innerText = "Rp " + subtotal.toLocaleString('id-ID');
+        document.getElementById('out_ongkir').innerText = "Rp " + d.ongkir.toLocaleString('id-ID');
+        document.getElementById('out_total').innerText = "Rp " + total.toLocaleString('id-ID');
+
+        return { ...d, total };
+    }
+
+    function saveAndDownload() {
+        const data = generatePreview();
+        let db = JSON.parse(localStorage.getItem('haku_db')) || [];
+        db.push(data);
+        localStorage.setItem('haku_db', JSON.stringify(db));
+        renderReport();
+        
+        // Jeda sebentar agar pratinjau benar-benar siap
+        setTimeout(() => { executeDownload(data.inv); }, 500);
+    }
+
+    function executeDownload(fileName) {
+        const element = document.getElementById('invoice-area');
+        const opt = {
+            margin: 0,
+            filename: `Invoice_${fileName}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { 
+                scale: 2, 
+                useCORS: true, 
+                allowTaint: true, // Izinkan gambar lokal
+                logging: false
+            },
+            jsPDF: { unit: 'mm', format: [100, 150], orientation: 'portrait' }
+        };
+
+        // Gunakan Promise untuk memastikan proses selesai
+        html2pdf().from(element).set(opt).save().catch(err => console.log(err));
+    }
+
+    function reDownload(index) {
+        let db = JSON.parse(localStorage.getItem('haku_db'));
+        generatePreview(db[index]);
+        setTimeout(() => { executeDownload(db[index].inv); }, 500);
+    }
+
+    function renderReport() {
+        let db = JSON.parse(localStorage.getItem('haku_db')) || [];
+        let html = '';
+        db.forEach((item, index) => {
+            html += `<tr>
+                <td>${item.tgl}</td>
+                <td>${item.inv}</td>
+                <td>${item.nama}</td>
+                <td>Rp ${item.total.toLocaleString('id-ID')}</td>
+                <td><button class="btn-re-download" onclick="reDownload(${index})">Unduh</button></td>
+            </tr>`;
+        });
+        document.getElementById('report-body').innerHTML = html;
+    }
+
+    function clearData() {
+        if(confirm("Hapus semua riwayat?")) { 
+            localStorage.removeItem('haku_db'); 
+            renderReport(); 
+        }
+    }
+
+    window.onload = renderReport;
+</script>
+</body>
+</html>
